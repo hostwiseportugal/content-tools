@@ -2,7 +2,7 @@
 import { stringify } from "yaml";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { z } from "zod";
-import { objectShape, typeName, unwrap } from "./meta.js";
+import { humanize, objectShape, typeName, unwrap } from "./meta.js";
 const HEADER = "# =============================================================================\n" +
     "# GERADO por content-tools a partir dos schemas Zod — não editar à mão.\n" +
     "# Para mudar, altere os schemas/config e corra: npx content-tools generate\n" +
@@ -10,10 +10,6 @@ const HEADER = "# ==============================================================
 /** Strings marcadas com longText() ou com limite acima de 120 caracteres aparecem como caixa de texto. */
 const LONG_STRING = 120;
 export class GenerateError extends Error {
-}
-function humanize(name) {
-    const s = name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ");
-    return s.charAt(0).toUpperCase() + s.slice(1);
 }
 function override(ctx, path) {
     return ctx.col.fields?.[path.join(".")] ?? {};

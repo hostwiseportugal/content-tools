@@ -27,6 +27,8 @@ export interface CollectionDef {
   description?: string;
   /** Pasta/collection de onde os placeholders podem ler. Por omissão: só singletons. */
   placeholders?: boolean;
+  /** Assinala campos que existem no JSON mas não no schema (o Zod ignora-os por omissão). */
+  strict?: boolean;
 }
 
 export interface MediaDef {

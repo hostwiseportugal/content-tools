@@ -54,3 +54,8 @@ export function objectShape(schema) {
     const def = schema._def;
     return typeof def.shape === "function" ? def.shape() : def.shape;
 }
+/** "anoFundacao" → "Ano fundacao" (fallback quando o campo não tem label). */
+export function humanize(name) {
+    const s = name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ");
+    return s.charAt(0).toUpperCase() + s.slice(1);
+}

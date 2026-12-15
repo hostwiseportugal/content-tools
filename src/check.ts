@@ -6,6 +6,9 @@ import { z, type ZodErrorMap, type ZodTypeAny } from "zod";
 import { DEFAULT_OUTPUT, type CollectionDef, type ContentToolsConfig } from "./config.js";
 import { formatters, lookup, placeholders } from "./fill.js";
 import { renderJsonSchema, renderPagesYml } from "./generate.js";
+import { buildContext, type Entry } from "./context.js";
+
+export { buildContext, type Entry };
 import { objectShape, typeName, unwrap } from "./meta.js";
 
 export interface CheckIssue {
@@ -14,12 +17,6 @@ export interface CheckIssue {
   message: string;
 }
 
-export interface Entry {
-  collection: string;
-  file: string;
-  data: any;
-  body?: string;
-}
 
 /** Mensagens do Zod em PT-PT. */
 export const errorMapPt: ZodErrorMap = (issue, ctx) => {
@@ -51,6 +48,11 @@ export const errorMapPt: ZodErrorMap = (issue, ctx) => {
   }
 };
 
+/** Ficheiros separados por língua (formato antigo do casa-noronha-lima). D15: tudo em {pt,en} no mesmo ficheiro. */
+const PER_LANG_RE = /\.(pt|en)\.json$/;
+const PER_LANG_MSG =
+  "Ficheiro separado por língua (*.pt.json / *.en.json) não é suportado: junte PT e EN no mesmo ficheiro, com campos { \"pt\": …, \"en\": … }";
+
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
 function readJson(root: string, file: string, issues: CheckIssue[]): any {
@@ -80,7 +82,9 @@ export function loadCollection(root: string, col: CollectionDef, issues: CheckIs
     case "singleton":
     case "list": {
       if (!existsSync(join(root, col.path))) {
-        issues.push({ file: col.path, path: "", message: "Ficheiro da coleção não existe" });
+        const base = col.path.replace(/\.json$/, "");
+        const perLang = [".pt.json", ".en.json"].some((suf) => existsSync(join(root, base + suf)));
+        issues.push({ file: col.path, path: "", message: perLang ? PER_LANG_MSG : "Ficheiro da coleção não existe" });
         return [];
       }
       const data = readJson(root, col.path, issues);
@@ -88,6 +92,10 @@ export function loadCollection(root: string, col: CollectionDef, issues: CheckIs
     }
     case "folder":
       return listDir(root, col.path, ".json", issues).flatMap((file) => {
+        if (PER_LANG_RE.test(file)) {
+          issues.push({ file, path: "", message: PER_LANG_MSG });
+          return [];
+        }
         const data = readJson(root, file, issues);
         return data === undefined ? [] : [{ collection: col.name, file, data }];
       });
@@ -129,6 +137,24 @@ function collectImages(schema: ZodTypeAny, value: any, path: string[], out: { pa
   }
 }
 
+/** Campos presentes no JSON que o schema não conhece (só para coleções com `strict: true`). */
+function collectUnknownKeys(schema: ZodTypeAny, value: any, path: string[], out: string[]) {
+  if (value === undefined || value === null) return;
+  const { schema: s } = unwrap(schema);
+  const t = typeName(s);
+  if (t === "ZodObject" && typeof value === "object" && !Array.isArray(value)) {
+    const def: any = (s as any)._def;
+    const passthrough = def.unknownKeys === "passthrough" || (def.catchall && typeName(def.catchall) !== "ZodNever");
+    const shape = objectShape(s);
+    for (const k of Object.keys(value)) {
+      if (k in shape) collectUnknownKeys(shape[k], value[k], [...path, k], out);
+      else if (!passthrough) out.push([...path, k].join("."));
+    }
+  } else if (t === "ZodArray" && Array.isArray(value)) {
+    value.forEach((v, i) => collectUnknownKeys((s as any)._def.type, v, [...path, String(i)], out));
+  }
+}
+
 function imageExists(root: string, config: ContentToolsConfig, value: string): boolean {
   let p = value;
   if (config.media.output !== config.media.input && p.startsWith(config.media.output)) {
@@ -145,16 +171,9 @@ function walkStrings(value: any, path: string[], out: { path: string; text: stri
   else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) walkStrings(v, [...path, k], out);
 }
 
-/** Contexto dos placeholders: singletons (e coleções marcadas) + valores derivados. */
-export function buildContext(config: ContentToolsConfig, entries: Entry[]): Record<string, any> {
-  const ctx: Record<string, any> = {};
-  for (const col of config.collections) {
-    if (col.kind === "singleton" || col.placeholders) {
-      const e = entries.find((x) => x.collection === col.name);
-      if (e) ctx[col.name] = e.data;
-    }
-  }
-  return config.derived ? { ...ctx, ...config.derived(ctx) } : ctx;
+/** Lê todas as entradas de todas as coleções (sem validar). */
+export function loadEntries(root: string, config: ContentToolsConfig, issues: CheckIssue[] = []): Entry[] {
+  return config.collections.flatMap((col) => loadCollection(root, col, issues));
 }
 
 export interface CheckOptions {
@@ -179,7 +198,16 @@ export function check(root: string, config: ContentToolsConfig, opts: CheckOptio
       const imgs: { path: string; value: string }[] = [];
       collectImages(schema, e.data, [], imgs);
       for (const img of imgs) {
-        if (!imageExists(root, config, img.value)) issues.push({ file: e.file, path: img.path, message: `Imagem não encontrada: ${img.value}` });
+        if (img.value !== img.value.normalize("NFC")) {
+          issues.push({ file: e.file, path: img.path, message: `Caminho da imagem não está em NFC (acentos decompostos): ${img.value}` });
+        } else if (!imageExists(root, config, img.value)) {
+          issues.push({ file: e.file, path: img.path, message: `Imagem não encontrada: ${img.value}` });
+        }
+      }
+      if (col.strict) {
+        const unknown: string[] = [];
+        collectUnknownKeys(schema, e.data, [], unknown);
+        for (const u of unknown) issues.push({ file: e.file, path: u, message: "Campo desconhecido (não existe no schema)" });
       }
       entries.push(e);
     }

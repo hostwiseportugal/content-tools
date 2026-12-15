@@ -3,7 +3,7 @@ import { stringify } from "yaml";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { z, type ZodTypeAny } from "zod";
 import type { CollectionDef, ContentToolsConfig } from "./config.js";
-import { objectShape, typeName, unwrap, type FieldMeta } from "./meta.js";
+import { humanize, objectShape, typeName, unwrap, type FieldMeta } from "./meta.js";
 
 const HEADER =
   "# =============================================================================\n" +
@@ -16,10 +16,6 @@ const LONG_STRING = 120;
 
 export class GenerateError extends Error {}
 
-function humanize(name: string): string {
-  const s = name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
 
 type PagesField = Record<string, any>;
 

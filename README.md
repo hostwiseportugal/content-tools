@@ -9,9 +9,11 @@ Ferramentas comuns aos sites Host Wise. A partir dos **schemas Zod** de cada sit
   Os dois ficheiros são **gerados** e não se editam à mão.
 - `content-tools check` faz quatro verificações:
   - valida todo o conteúdo contra os schemas, com mensagens em PT-PT que indicam o ficheiro e o campo;
-  - confirma que as imagens referidas existem;
+  - confirma que as imagens referidas existem e que o caminho está em NFC (acentos compostos);
   - confirma que os placeholders `{{colecao.campo}}` resolvem;
-  - confirma que os ficheiros gerados estão em dia.
+  - confirma que os ficheiros gerados estão em dia;
+  - com `strict: true` numa coleção, assinala campos do JSON que o schema não conhece;
+  - recusa ficheiros separados por língua (`*.pt.json` / `*.en.json`): PT e EN vivem no mesmo ficheiro (D15).
 
   Usa-se no `prebuild`: se falhar, o deploy na Vercel falha e a produção fica como estava.
 - `fill(texto, ctx, lang)` substitui os placeholders em runtime.
@@ -25,7 +27,7 @@ O código-fonte vive em `mcp-all-sites/packages/content-tools`. Cada versão é 
 ```jsonc
 // package.json do site
 "devDependencies": {
-  "content-tools": "github:hostwiseportugal/content-tools#v0.1.0"
+  "content-tools": "github:hostwiseportugal/content-tools#v0.2.0"
 },
 "scripts": {
   "prebuild": "content-tools check"
@@ -99,6 +101,29 @@ O texto do conteúdo pode referir factos de negócio, que ficam assim num só s�
 import { fill } from "content-tools/fill"; // sem dependências de Node; serve no runtime
 fill(pagina.hero.titulo.pt, ctx, "pt");
 ```
+
+## Para o MCP: alterar, medir impacto e mostrar diffs
+
+```ts
+import { applyChange, findUsages, diffLegivel, loadEntries } from "content-tools";
+
+// 1. Alterar um campo com o diff mais pequeno possível (o resto do ficheiro fica igual, byte a byte).
+const novo = applyChange(textoDoFicheiro, "servicoCompleto.comissao", 18);
+
+// 2. Que frases do site mudam? (inclui usos indiretos por valores derivados)
+const usos = findUsages(config, loadEntries(root, config), "precos.servicoCompleto.comissao", { novoValor: 18 });
+// → [{ file, path: "titulo.pt", lang: "pt", antes: "Apenas 19% de comissão", depois: "Apenas 18% de comissão" }, …]
+
+// 3. Diff legível em PT, com os labels do schema.
+const { texto } = diffLegivel(antes, depois, colecao.schema, { fields: colecao.fields });
+// • Serviço Completo › Comissão (%): 19 → 18
+// • Título (EN): "Only 19% commission" → "Only 18% commission"
+```
+
+- `applyChange(conteudo, caminho, valor)`: caminhos `a.b.pt`, `lista[0].nome` ou `lista.0.nome`. Mantém o estilo inline (`{ "pt": …, "en": … }`) ou multilinha do valor original. Um campo novo obriga a reescrever o ficheiro com a indentação detetada. Valida sempre o resultado.
+- `findUsages(config, entries, facto, { novoValor })`: um facto "pai" (ex.: `numeros`) apanha todos os sub-campos. `antes`/`depois` vêm já renderizados, na língua da frase.
+- `diffLegivel(antes, depois, schema?, { lang, fields })`: `lang: "pt"` mostra só as alterações em PT. Um item novo numa lista aparece como uma só alteração.
+- `getPath`, `setPath` e `parsePath` ajudam a ler e alterar valores por caminho sem mexer no original.
 
 ## Desenvolvimento
 
