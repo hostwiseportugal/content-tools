@@ -1,0 +1,4 @@
+{
+  "servicoCompleto": { "comissao": 19, "funcionalidades": [{ "pt": "Limpeza", "en": "Cleaning" }] },
+  "gestaoPrecos": { "comissao": 9 }
+}

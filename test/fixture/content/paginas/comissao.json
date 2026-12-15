@@ -1,0 +1,8 @@
+{
+  "id": "pagina",
+  "titulo": { "pt": "Apenas {{precos.servicoCompleto.comissao|pct}} de comissão", "en": "Only {{precos.servicoCompleto.comissao|pct}} commission" },
+  "texto": { "pt": "Gerimos {{numeros.imoveisGeridos|plus}} imóveis há {{numeros.anosExperiencia}} anos.", "en": "We manage {{numeros.imoveisGeridos|plus}} homes." },
+  "imagem": "src/assets/images/conteudo/hero.webp",
+  "estilo": "claro",
+  "cta": { "label": { "pt": "Receber proposta", "en": "Get a proposal" }, "url": "#proposta" }
+}
