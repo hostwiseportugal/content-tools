@@ -58,6 +58,22 @@ describe("generate", () => {
     expect(byName.numeros.fields[0].label).toBe("Imóveis geridos");
   });
 
+  it("escolhe um resumo legível para os itens das listas (não ids nem ícones)", () => {
+    const cfg = {
+      ...config,
+      collections: [{
+        name: "lista", label: "Lista", kind: "singleton" as const, path: "content/lista.json",
+        schema: z.object({
+          categorias: z.array(z.object({ id: z.string(), icone: z.string(), label: localized(), outro: z.string() })),
+          stats: z.array(z.object({ prefixo: z.string(), valor: z.string() })),
+        }),
+      }],
+    };
+    const fields = buildPagesConfig(cfg).content[0].fields;
+    expect(fields[0].list.collapsible.summary).toBe("{index}. {label.pt}");
+    expect(fields[1].list.collapsible.summary).toBe("{index}. {valor}");
+  });
+
   it("escreve YAML com cabeçalho e JSON Schema por coleção", () => {
     const yml = renderPagesYml(config);
     expect(yml.startsWith("# ====")).toBe(true);

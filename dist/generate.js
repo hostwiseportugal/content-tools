@@ -22,6 +22,25 @@ function stringChecks(s) {
     const email = checks.some((c) => c.kind === "email");
     return { max, min, regex, email };
 }
+/** Campos preferidos para o resumo de cada item numa lista (o que aparece com a lista fechada). */
+const SUMMARY_PREFERIDOS = ["titulo", "title", "nome", "name", "pergunta", "question", "label", "etiqueta", "texto", "text", "descricao", "description", "destaque", "valor", "value"];
+/** Campos técnicos que não servem de resumo. */
+const SUMMARY_EVITAR = /^(id|icone|icon|iconKey|prefixo|sufixo|cor|color|colorClass|slug|logo|imagem|image|src|url|href|link|chave|key)$/;
+function summaryFieldFor(fields) {
+    const isLocalized = (f) => f.type === "object" && Array.isArray(f.fields) && f.fields.some((x) => x.name === "pt");
+    const candidatos = fields.filter((f) => !f.hidden && !f.readonly && !SUMMARY_EVITAR.test(f.name) && (f.type === "string" || f.type === "text" || isLocalized(f)));
+    const ref = (f) => (isLocalized(f) ? `${f.name}.pt` : f.name);
+    for (const nome of SUMMARY_PREFERIDOS) {
+        const f = candidatos.find((x) => x.name === nome);
+        if (f)
+            return ref(f);
+    }
+    if (candidatos[0])
+        return ref(candidatos[0]);
+    // Sem candidato "bom": o primeiro campo de texto, como antes.
+    const first = fields.find((f) => f.type === "string" || f.type === "object");
+    return first?.type === "object" ? `${first.name}.pt` : first?.name;
+}
 function fieldFor(name, schema, ctx, path) {
     const { schema: s, optional, meta: zmeta } = unwrap(schema);
     const meta = { ...zmeta, ...override(ctx, path) };
@@ -111,8 +130,7 @@ function fieldFor(name, schema, ctx, path) {
             if (maxLen !== undefined)
                 list.max = maxLen;
             if (item.type === "object") {
-                const first = item.fields.find((f) => f.type === "string" || f.type === "object");
-                const summaryField = first?.type === "object" ? `${first.name}.pt` : first?.name;
+                const summaryField = summaryFieldFor(item.fields);
                 list.collapsible = { collapsed: true, ...(summaryField ? { summary: `{index}. {${summaryField}}` } : {}) };
             }
             const { required: _r, ...rest } = item;
