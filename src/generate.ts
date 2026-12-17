@@ -88,7 +88,10 @@ function fieldFor(name: string, schema: ZodTypeAny, ctx: Ctx, path: string[]): P
     case "ZodString": {
       const { max, min, regex, email } = stringChecks(s);
       const long = meta.kind === "longText" || (meta.kind !== "url" && max !== undefined && max > LONG_STRING);
-      const f: PagesField = { ...base, type: long ? "text" : "string", ...req };
+      // No Pages CMS "required" quer dizer "não vazio". Um z.string() sem min(1) aceita "" (ex.: um sufixo
+      // opcional), por isso só é obrigatório se o schema exigir conteúdo.
+      const naoVazio = (min ?? 0) >= 1 || !!regex || !!email || meta.kind === "url";
+      const f: PagesField = { ...base, type: long ? "text" : "string", ...(naoVazio ? req : {}) };
       const options: Record<string, number> = {};
       if (max !== undefined) options.maxlength = max;
       if (min !== undefined && min > 1) options.minlength = min;

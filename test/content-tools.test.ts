@@ -65,6 +65,14 @@ describe("generate", () => {
     expect(legal.fields.at(-1)).toEqual({ name: "body", label: "Texto", type: "code", description: "HTML do texto legal", options: { format: "html" } });
   });
 
+  it("um texto que aceita vazio (z.string() sem min) não fica obrigatório no Pages CMS", () => {
+    const cfg = { ...config, collections: [{ name: "x", label: "X", kind: "singleton" as const, path: "x.json",
+      schema: z.object({ sufixo: localized(z.string()), titulo: localized() }) }] };
+    const f = Object.fromEntries(buildPagesConfig(cfg).content[0].fields.map((x: any) => [x.name, x]));
+    expect(f.sufixo.fields[0].required).toBeUndefined();
+    expect(f.titulo.fields[0].required).toBe(true);
+  });
+
   it("escolhe um resumo legível para os itens das listas (não ids nem ícones)", () => {
     const cfg = {
       ...config,

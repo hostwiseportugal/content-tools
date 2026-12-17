@@ -1,6 +1,6 @@
 {
   "name": "content-tools",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Schemas Zod → JSON Schema + .pages.yml, validação de conteúdo e placeholders, para os sites Host Wise.",
   "type": "module",
   "license": "UNLICENSED",
