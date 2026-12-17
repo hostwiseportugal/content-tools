@@ -2,7 +2,7 @@
 // fica com um novo valor. Usado pelo MCP para avisos de impacto antes de propor uma alteração.
 // Sem dependências de Node: recebe as entradas já lidas (ver loadCollection/loadEntries).
 import type { ContentToolsConfig } from "./config.js";
-import { buildContext, type Entry } from "./context.js";
+import { buildContext, factAliases, type Entry } from "./context.js";
 import { fill, placeholders, type Formatter } from "./fill.js";
 import { parsePath, setPath } from "./change.js";
 
@@ -70,10 +70,12 @@ export function findUsages(
 ): Usage[] {
   const locales = config.i18n?.locales ?? ["pt"];
   const fact = parsePath(caminhoFacto).join(".");
+  // Com placeholderRoot, o mesmo facto aparece como {{hotel.capacity.x}} ou {{capacity.x}}.
+  const aliases = factAliases(config, fact);
   const base = baseContext(config, entries);
   const ctxAntes = derive(config, base);
   const hasNew = "novoValor" in opts;
-  const ctxDepois = hasNew ? derive(config, setPath(base, fact, opts.novoValor)) : ctxAntes;
+  const ctxDepois = hasNew ? derive(config, aliases.reduce((c, a) => setPath(c, a, opts.novoValor), base)) : ctxAntes;
 
   const out: Usage[] = [];
   for (const e of entries) {
@@ -83,7 +85,7 @@ export function findUsages(
     for (const s of strings) {
       const lang = langOf(s.path, e.file, locales);
       for (const ph of placeholders(s.text)) {
-        const direct = ph.path === fact || ph.path.startsWith(`${fact}.`) || fact.startsWith(`${ph.path}.`);
+        const direct = aliases.some((f) => ph.path === f || ph.path.startsWith(`${f}.`) || f.startsWith(`${ph.path}.`));
         const token = `{{${ph.path}${ph.format ? `|${ph.format}` : ""}}}`;
         const before = safeFill(token, ctxAntes, lang, opts.extraFormatters);
         const after = safeFill(token, ctxDepois, lang, opts.extraFormatters);

@@ -200,7 +200,7 @@ export function buildJsonSchema(config: ContentToolsConfig): Record<string, any>
     const schema = col.kind === "list" ? z.array(col.schema) : col.schema;
     const js = zodToJsonSchema(schema, { target: "jsonSchema7", $refStrategy: "none" }) as Record<string, any>;
     delete js.$schema;
-    collections[col.name] = { label: col.label, kind: col.kind, path: col.path, schema: js };
+    collections[col.name] = { label: col.label, kind: col.kind, path: col.path, ...(col.placeholderRoot ? { placeholderRoot: true } : {}), schema: js };
   }
   return {
     $comment: "GERADO por content-tools a partir dos schemas Zod — não editar à mão.",

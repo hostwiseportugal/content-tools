@@ -1,4 +1,4 @@
-import { buildContext } from "./context.js";
+import { buildContext, factAliases } from "./context.js";
 import { fill, placeholders } from "./fill.js";
 import { parsePath, setPath } from "./change.js";
 function walkStrings(value, path, out) {
@@ -39,10 +39,12 @@ const derive = (config, ctx) => (config.derived ? { ...ctx, ...config.derived(ct
 export function findUsages(config, entries, caminhoFacto, opts = {}) {
     const locales = config.i18n?.locales ?? ["pt"];
     const fact = parsePath(caminhoFacto).join(".");
+    // Com placeholderRoot, o mesmo facto aparece como {{hotel.capacity.x}} ou {{capacity.x}}.
+    const aliases = factAliases(config, fact);
     const base = baseContext(config, entries);
     const ctxAntes = derive(config, base);
     const hasNew = "novoValor" in opts;
-    const ctxDepois = hasNew ? derive(config, setPath(base, fact, opts.novoValor)) : ctxAntes;
+    const ctxDepois = hasNew ? derive(config, aliases.reduce((c, a) => setPath(c, a, opts.novoValor), base)) : ctxAntes;
     const out = [];
     for (const e of entries) {
         const strings = [];
@@ -52,7 +54,7 @@ export function findUsages(config, entries, caminhoFacto, opts = {}) {
         for (const s of strings) {
             const lang = langOf(s.path, e.file, locales);
             for (const ph of placeholders(s.text)) {
-                const direct = ph.path === fact || ph.path.startsWith(`${fact}.`) || fact.startsWith(`${ph.path}.`);
+                const direct = aliases.some((f) => ph.path === f || ph.path.startsWith(`${f}.`) || f.startsWith(`${ph.path}.`));
                 const token = `{{${ph.path}${ph.format ? `|${ph.format}` : ""}}}`;
                 const before = safeFill(token, ctxAntes, lang, opts.extraFormatters);
                 const after = safeFill(token, ctxDepois, lang, opts.extraFormatters);

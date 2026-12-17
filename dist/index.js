@@ -5,6 +5,7 @@ export * from "./fill.js";
 export { withMeta, humanize } from "./meta.js";
 export { buildPagesConfig, renderPagesYml, buildJsonSchema, renderJsonSchema, GenerateError } from "./generate.js";
 export { check, loadCollection, loadEntries, buildContext, formatIssues, errorMapPt } from "./check.js";
+export { factAliases } from "./context.js";
 export { applyChange, getPath, setPath, parsePath, ChangeError } from "./change.js";
 export { applyListOp, inverseListOp, findListIndex } from "./listops.js";
 export { findUsages } from "./usages.js";

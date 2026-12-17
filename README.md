@@ -96,6 +96,7 @@ O texto do conteúdo pode referir factos de negócio, que ficam assim num só s�
 - O contexto são os **singletons**, mais as coleções com `placeholders: true` e os valores de `derived`.
 - Formatos: `pct`, `plus`, `num`, `eur`, `dec`. Há mais via `fill(..., extraFormatters)`.
 - Um placeholder desconhecido **lança erro**: nunca se publica `{{…}}`.
+- **`placeholderRoot: true`** (só em singletons) põe os campos dessa coleção também na raiz do contexto: com `hotel` marcado, `{{capacity.eventsMax}}` = `{{hotel.capacity.eventsMax}}`. Fica no `content.schema.json`, por isso o MCP resolve estes placeholders e lista o impacto (`findUsages`). Use isto em vez de espalhar a coleção em `derived`.
 
 ```ts
 import { fill } from "content-tools/fill"; // sem dependências de Node; serve no runtime

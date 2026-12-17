@@ -1,6 +1,14 @@
 /** Contexto dos placeholders: singletons (e coleções marcadas) + valores derivados. */
 export function buildContext(config, entries) {
     const ctx = {};
+    // Primeiro os campos na raiz (placeholderRoot); os nomes das coleções têm precedência.
+    for (const col of config.collections) {
+        if (col.kind === "singleton" && col.placeholderRoot) {
+            const e = entries.find((x) => x.collection === col.name);
+            if (e && e.data && typeof e.data === "object")
+                Object.assign(ctx, e.data);
+        }
+    }
     for (const col of config.collections) {
         if (col.kind === "singleton" || col.placeholders) {
             const e = entries.find((x) => x.collection === col.name);
@@ -9,4 +17,20 @@ export function buildContext(config, entries) {
         }
     }
     return config.derived ? { ...ctx, ...config.derived(ctx) } : ctx;
+}
+/**
+ * Caminhos equivalentes de um facto, por causa de `placeholderRoot`:
+ * "hotel.capacity.eventsMax" ⇄ "capacity.eventsMax".
+ */
+export function factAliases(config, fact) {
+    const out = [fact];
+    for (const col of config.collections) {
+        if (col.kind !== "singleton" || !col.placeholderRoot)
+            continue;
+        if (fact.startsWith(`${col.name}.`))
+            out.push(fact.slice(col.name.length + 1));
+        else if (!config.collections.some((c) => fact === c.name || fact.startsWith(`${c.name}.`)))
+            out.push(`${col.name}.${fact}`);
+    }
+    return [...new Set(out)];
 }

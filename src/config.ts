@@ -29,6 +29,12 @@ export interface CollectionDef {
   placeholders?: boolean;
   /** Assinala campos que existem no JSON mas não no schema (o Zod ignora-os por omissão). */
   strict?: boolean;
+  /**
+   * Singleton cujos campos também ficam na raiz dos placeholders: com `hotel` assim marcado,
+   * {{capacity.eventsMax}} é o mesmo que {{hotel.capacity.eventsMax}}. Declarativo (vai para o
+   * content.schema.json), ao contrário de `derived`, para o MCP saber resolver estes placeholders.
+   */
+  placeholderRoot?: boolean;
 }
 
 export interface MediaDef {
