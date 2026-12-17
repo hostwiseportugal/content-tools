@@ -82,6 +82,8 @@ export default defineConfig({
 
 Os labels também se podem dar por caminho em `fields`, como no exemplo acima. Sem label, o nome técnico é "humanizado" (sem acentos), por isso convém dar labels PT a tudo o que o CEO vê.
 
+**Corpo dos `markdown`:** por omissão é um campo `rich-text` (Markdown). Se o corpo for HTML com estrutura que o editor visual não preserva (divs com classes, tabelas, `<p>` em `li`), use `body: { type: "code", format: "html", description: "…" }`. Assim o Pages CMS mostra um editor de HTML e grava o texto tal e qual.
+
 **Pages CMS:** o schema da raiz de cada coleção tem de ser `z.object`. Não são suportados `discriminatedUnion` nem `union`: use um singleton por página. `z.record` aparece como editor de JSON.
 
 ## Placeholders

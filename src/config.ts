@@ -30,11 +30,25 @@ export interface CollectionDef {
   /** Assinala campos que existem no JSON mas não no schema (o Zod ignora-os por omissão). */
   strict?: boolean;
   /**
+   * Só para `kind: "markdown"`: como o Pages CMS mostra o corpo do ficheiro.
+   * Por omissão `rich-text` (Markdown). Use `{ type: "code", format: "html" }` quando o corpo é HTML
+   * com estrutura que o editor visual não preserva (divs com classes, tabelas, `<p>` dentro de `li`).
+   */
+  body?: BodyDef;
+  /**
    * Singleton cujos campos também ficam na raiz dos placeholders: com `hotel` assim marcado,
    * {{capacity.eventsMax}} é o mesmo que {{hotel.capacity.eventsMax}}. Declarativo (vai para o
    * content.schema.json), ao contrário de `derived`, para o MCP saber resolver estes placeholders.
    */
   placeholderRoot?: boolean;
+}
+
+export interface BodyDef {
+  type: "rich-text" | "code";
+  /** rich-text: "markdown" | "html"; code: linguagem de realce (ex.: "html", "markdown"). */
+  format?: string;
+  label?: string;
+  description?: string;
 }
 
 export interface MediaDef {

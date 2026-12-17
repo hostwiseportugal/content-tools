@@ -58,6 +58,13 @@ describe("generate", () => {
     expect(byName.numeros.fields[0].label).toBe("Imóveis geridos");
   });
 
+  it("markdown: o corpo pode ser um campo code com formato html", () => {
+    const cfg = { ...config, collections: config.collections.map((c) =>
+      c.kind === "markdown" ? { ...c, body: { type: "code" as const, format: "html", description: "HTML do texto legal" } } : c) };
+    const legal = buildPagesConfig(cfg).content.find((c: any) => c.name === "legal");
+    expect(legal.fields.at(-1)).toEqual({ name: "body", label: "Texto", type: "code", description: "HTML do texto legal", options: { format: "html" } });
+  });
+
   it("escolhe um resumo legível para os itens das listas (não ids nem ícones)", () => {
     const cfg = {
       ...config,

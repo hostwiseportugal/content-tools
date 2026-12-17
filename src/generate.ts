@@ -161,6 +161,13 @@ function fieldsOf(col: CollectionDef, config: ContentToolsConfig): PagesField[] 
   return Object.entries(objectShape(schema)).map(([k, v]) => fieldFor(k, v, ctx, [k]));
 }
 
+function bodyField(body: CollectionDef["body"]): Record<string, any> {
+  const field: Record<string, any> = { name: "body", label: body?.label ?? "Texto", type: body?.type ?? "rich-text" };
+  if (body?.description) field.description = body.description;
+  if (body?.format) field.options = { format: body.format };
+  return field;
+}
+
 export function buildPagesConfig(config: ContentToolsConfig): Record<string, any> {
   const content = config.collections.map((col) => {
     const entry: Record<string, any> = { name: col.name, label: col.label };
@@ -179,7 +186,7 @@ export function buildPagesConfig(config: ContentToolsConfig): Record<string, any
           type: "collection",
           path: col.path,
           format: "yaml-frontmatter",
-          fields: [...fields, { name: "body", label: "Texto", type: "rich-text" }],
+          fields: [...fields, bodyField(col.body)],
         };
     }
   });

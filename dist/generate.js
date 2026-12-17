@@ -152,6 +152,14 @@ function fieldsOf(col, config) {
     const ctx = { config, col };
     return Object.entries(objectShape(schema)).map(([k, v]) => fieldFor(k, v, ctx, [k]));
 }
+function bodyField(body) {
+    const field = { name: "body", label: body?.label ?? "Texto", type: body?.type ?? "rich-text" };
+    if (body?.description)
+        field.description = body.description;
+    if (body?.format)
+        field.options = { format: body.format };
+    return field;
+}
 export function buildPagesConfig(config) {
     const content = config.collections.map((col) => {
         const entry = { name: col.name, label: col.label };
@@ -171,7 +179,7 @@ export function buildPagesConfig(config) {
                     type: "collection",
                     path: col.path,
                     format: "yaml-frontmatter",
-                    fields: [...fields, { name: "body", label: "Texto", type: "rich-text" }],
+                    fields: [...fields, bodyField(col.body)],
                 };
         }
     });
