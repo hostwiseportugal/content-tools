@@ -123,6 +123,7 @@ const { texto } = diffLegivel(antes, depois, colecao.schema, { fields: colecao.f
 - `applyChange(conteudo, caminho, valor)`: caminhos `a.b.pt`, `lista[0].nome` ou `lista.0.nome`. Mantém o estilo inline (`{ "pt": …, "en": … }`) ou multilinha do valor original. Um campo novo obriga a reescrever o ficheiro com a indentação detetada. Valida sempre o resultado.
 - `findUsages(config, entries, facto, { novoValor })`: um facto "pai" (ex.: `numeros`) apanha todos os sub-campos. `antes`/`depois` vêm já renderizados, na língua da frase.
 - `diffLegivel(antes, depois, schema?, { lang, fields })`: `lang: "pt"` mostra só as alterações em PT. Um item novo numa lista aparece como uma só alteração.
+- `applyListOp(conteudo, caminhoLista, op)` (v0.3): mexe num só elemento de uma lista (D36, L1). `op` é `{ tipo: "acrescentar", valor, posicao? }`, `{ tipo: "editar", ref, valor }`, `{ tipo: "remover", ref }` ou `{ tipo: "mover", ref, para }`. `ref` é `{ id }` (campo `id` do elemento) ou `{ posicao }`, a contar de 1. `editar` só reescreve o elemento. Devolve também a lista antes e depois e os índices afetados; `inverseListOp(op, resultado)` dá a operação que desfaz (undo).
 - `getPath`, `setPath` e `parsePath` ajudam a ler e alterar valores por caminho sem mexer no original.
 
 ## Desenvolvimento

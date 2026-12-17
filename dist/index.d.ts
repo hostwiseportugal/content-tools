@@ -6,6 +6,7 @@ export { withMeta, humanize, type FieldMeta, type FieldKind } from "./meta.js";
 export { buildPagesConfig, renderPagesYml, buildJsonSchema, renderJsonSchema, GenerateError } from "./generate.js";
 export { check, loadCollection, loadEntries, buildContext, formatIssues, errorMapPt, type CheckIssue, type Entry } from "./check.js";
 export { applyChange, getPath, setPath, parsePath, ChangeError } from "./change.js";
+export { applyListOp, inverseListOp, findListIndex, type ListOp, type ListRef, type ListOpResult } from "./listops.js";
 export { findUsages, type Usage, type FindUsagesOptions } from "./usages.js";
 export { diffLegivel, type Alteracao, type DiffLegivel, type DiffOptions, type TipoAlteracao } from "./diff.js";
 export { loadConfig, generate } from "./node.js";
